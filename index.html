@@ -1,51 +1,145 @@
+
 <!DOCTYPE html>
 <html lang="mg">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MADA MARKET</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 body{font-family:Arial;margin:0;background:#f4f6f8;color:#222}
-header{background:#087b42;color:white;padding:20px;text-align:center}
-main{padding:20px}
-input,button{padding:12px;margin:5px;border-radius:8px;border:1px solid #ccc}
-button{background:#087b42;color:white;border:0}
-.card{background:white;padding:15px;margin:12px 0;border-radius:12px}
+header{background:#087443;color:white;text-align:center;padding:25px}
+main{max-width:900px;margin:auto;padding:20px}
+input,textarea,button{padding:12px;margin:6px 0;width:100%;box-sizing:border-box}
+button{background:#087443;color:white;border:0;border-radius:5px;cursor:pointer}
+.card{background:white;padding:15px;margin:12px 0;border-radius:8px;box-shadow:0 1px 5px #ccc}
+.price{color:#087443;font-weight:bold}
 </style>
 </head>
 <body>
 <header>
-<h1>🇲🇬 MADA MARKET</h1>
+<h1>🛍️ MADA MARKET</h1>
 <p>Tsena an-tserasera Malagasy</p>
 </header>
+
 <main>
-<h2>Mitadiava entana</h2>
-<input id="search" placeholder="Karohy ny entana..." oninput="show()">
-<h2>Entana amidy</h2>
-<div id="products"></div>
-<h2>Hampiditra entana</h2>
-<input id="name" placeholder="Anaran'ny entana">
-<input id="price" placeholder="Vidiny Ariary" type="number">
-<button onclick="add()">Ampidiro</button>
+<h2>🔎 Mitady entana</h2>
+<input id="search" placeholder="Soraty ny entana tadiavina...">
+
+<h2>📦 Entana amidy</h2>
+<div id="products">Miandry ny entana...</div>
+
+<h2>➕ Ampidiro entana amidy</h2>
+<form id="form">
+<input id="name" placeholder="Anaran'ny entana" required>
+<textarea id="description" placeholder="Famaritana"></textarea>
+<input id="price" type="number" min="1" placeholder="Vidiny (Ar)" required>
+<input id="category" placeholder="Sokajy">
+<input id="seller" placeholder="Anaran'ny mpivarotra" required>
+<input id="phone" placeholder="Téléphone" required>
+<button type="submit">Ampidiro ny entana</button>
+</form>
+<p id="message"></p>
 </main>
+
 <script>
-let items=[
-{name:"Kiraro",price:35000},
-{name:"Téléphone",price:250000},
-{name:"Akanjo",price:20000}
-];
-function show(){
-let q=document.getElementById('search').value.toLowerCase();
-document.getElementById('products').innerHTML=items
-.filter(x=>x.name.toLowerCase().includes(q))
-.map(x=>`<div class="card"><h3>${x.name}</h3><p>${x.price} Ar</p></div>`).join('');
+const SUPABASE_URL = "https://zpovjwavjgzhamramtwf.supabase.co/rest/v1/
+const SUPABASE_KEY = "sb_publishable_x64yC2YCOsirsOsoIZu1qg_L2WbpfHt
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let allProducts = [];
+
+async function loadProducts(){
+  const box = document.getElementById("products");
+  const {data,error} = await db.from("products")
+    .select("id,name,description,price,category,seller_name,seller_phone")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    box.textContent = "Tsy afaka maka entana. Jereo ny Supabase/RLS.";
+    console.error(error);
+    return;
+  }
+
+  allProducts = data || [];
+  displayProducts(allProducts);
 }
-function add(){
-let n=document.getElementById('name').value;
-let p=document.getElementById('price').value;
-if(n&&p){items.push({name:n,price:p});show();alert("Voaray ny entana!");}
+
+function displayProducts(products){
+  const box = document.getElementById("products");
+  box.innerHTML = "";
+
+  if(!products.length){
+    box.textContent = "Mbola tsy misy entana.";
+    return;
+  }
+
+  products.forEach(p=>{
+    const card=document.createElement("div");
+    card.className="card";
+
+    const title=document.createElement("h3");
+    title.textContent=p.name || "";
+
+    const desc=document.createElement("p");
+    desc.textContent=p.description || "";
+
+    const price=document.createElement("p");
+    price.className="price";
+    price.textContent=Number(p.price).toLocaleString("fr-FR")+" Ar";
+
+    const cat=document.createElement("p");
+    cat.textContent="Sokajy: "+(p.category || "Tsy voafaritra");
+
+    const seller=document.createElement("p");
+    seller.textContent="Mpivarotra: "+(p.seller_name || "");
+
+    const phone=document.createElement("p");
+    phone.textContent="Téléphone: "+(p.seller_phone || "");
+
+    card.append(title,desc,price,cat,seller,phone);
+    box.appendChild(card);
+  });
 }
-show();
+
+document.getElementById("search").addEventListener("input",e=>{
+  const q=e.target.value.toLowerCase();
+  displayProducts(allProducts.filter(p=>
+    (p.name||"").toLowerCase().includes(q) ||
+    (p.category||"").toLowerCase().includes(q)
+  ));
+});
+
+document.getElementById("form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const msg=document.getElementById("message");
+  msg.textContent="Ampidirina...";
+
+  const item={
+    name:document.getElementById("name").value.trim(),
+    description:document.getElementById("description").value.trim(),
+    price:Number(document.getElementById("price").value),
+    category:document.getElementById("category").value.trim(),
+    seller_name:document.getElementById("seller").value.trim(),
+    seller_phone:document.getElementById("phone").value.trim()
+  };
+
+  const {error}=await db.from("products").insert(item);
+
+  if(error){
+    msg.textContent="Tsy tafiditra. Mety mbola tsy voalamina ny RLS policies.";
+    console.error(error);
+    return;
+  }
+
+  msg.textContent="Tafiditra soa aman-tsara!";
+  e.target.reset();
+  loadProducts();
+});
+
+loadProducts();
 </script>
 </body>
   </html>
+
