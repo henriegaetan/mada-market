@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="mg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MADA MARKET</title>
+<style>
+body{font-family:Arial;margin:0;background:#f4f6f8;color:#222}
+header{background:#087b42;color:white;padding:20px;text-align:center}
+main{padding:20px}
+input,button{padding:12px;margin:5px;border-radius:8px;border:1px solid #ccc}
+button{background:#087b42;color:white;border:0}
+.card{background:white;padding:15px;margin:12px 0;border-radius:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>🇲🇬 MADA MARKET</h1>
+<p>Tsena an-tserasera Malagasy</p>
+</header>
+<main>
+<h2>Mitadiava entana</h2>
+<input id="search" placeholder="Karohy ny entana..." oninput="show()">
+<h2>Entana amidy</h2>
+<div id="products"></div>
+<h2>Hampiditra entana</h2>
+<input id="name" placeholder="Anaran'ny entana">
+<input id="price" placeholder="Vidiny Ariary" type="number">
+<button onclick="add()">Ampidiro</button>
+</main>
+<script>
+let items=[
+{name:"Kiraro",price:35000},
+{name:"Téléphone",price:250000},
+{name:"Akanjo",price:20000}
+];
+function show(){
+let q=document.getElementById('search').value.toLowerCase();
+document.getElementById('products').innerHTML=items
+.filter(x=>x.name.toLowerCase().includes(q))
+.map(x=>`<div class="card"><h3>${x.name}</h3><p>${x.price} Ar</p></div>`).join('');
+}
+function add(){
+let n=document.getElementById('name').value;
+let p=document.getElementById('price').value;
+if(n&&p){items.push({name:n,price:p});show();alert("Voaray ny entana!");}
+}
+show();
+</script>
+</body>
+  </html>
